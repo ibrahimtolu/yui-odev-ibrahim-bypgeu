@@ -108,6 +108,9 @@ import { extractApiError } from '../../core/utils/formatters';
           </p-tabPanel>
 
           <p-tabPanel header="Yeni Müşteri Kaydı">
+            <p class="register-hint">
+              Yönetici tarafından profiliniz açıldıysa aynı e-posta ve T.C. kimlik numaranızla şifre belirleyerek hesabınızı aktive edebilirsiniz.
+            </p>
             <form [formGroup]="registerForm" (ngSubmit)="onRegister()" novalidate>
               <div class="grid-two">
                 <div class="field-group">
@@ -229,6 +232,12 @@ import { extractApiError } from '../../core/utils/formatters';
       display: flex;
       flex-wrap: wrap;
       gap: 0.5rem;
+    }
+    .register-hint {
+      margin: 0 0 1rem;
+      font-size: 0.82rem;
+      color: var(--yui-muted);
+      line-height: 1.45;
     }
     @media (max-width: 540px) {
       .grid-two {

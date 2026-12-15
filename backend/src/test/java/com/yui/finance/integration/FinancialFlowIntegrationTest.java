@@ -13,7 +13,12 @@ import com.yui.finance.TestcontainersConfiguration;
 import com.yui.finance.account.domain.AccountStatus;
 import com.yui.finance.account.dto.CreateAccountRequest;
 import com.yui.finance.account.dto.UpdateAccountStatusRequest;
+import com.yui.finance.auth.domain.Role;
+import com.yui.finance.auth.domain.User;
+import com.yui.finance.auth.dto.LoginRequest;
 import com.yui.finance.auth.dto.RegisterRequest;
+import com.yui.finance.auth.repository.UserRepository;
+import com.yui.finance.customer.dto.CreateCustomerRequest;
 import com.yui.finance.transaction.dto.DepositRequest;
 import com.yui.finance.transaction.dto.TransferRequest;
 import com.yui.finance.transaction.dto.WithdrawRequest;
@@ -25,6 +30,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.context.annotation.Import;
 import org.springframework.http.MediaType;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -40,6 +46,12 @@ class FinancialFlowIntegrationTest {
 
     @Autowired
     private ObjectMapper objectMapper;
+
+    @Autowired
+    private UserRepository userRepository;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Test
     void fullFinancialLifecycle_shouldEnforceAuthBalancesHistoryAndReports() throws Exception {
@@ -159,6 +171,71 @@ class FinancialFlowIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].inflow").value(1000.0))
                 .andExpect(jsonPath("$[0].outflow").value(450.0));
+    }
+
+    @Test
+    void register_shouldActivateAdminCreatedUnlinkedCustomerWhenTcknMatches() throws Exception {
+        String adminEmail = "admin-test-" + UUID.randomUUID().toString().substring(0, 6) + "@yui.test";
+        User admin = new User();
+        admin.setEmail(adminEmail);
+        admin.setPasswordHash(passwordEncoder.encode("Admin123!"));
+        admin.setRole(Role.ADMIN);
+        admin.setEnabled(true);
+        userRepository.save(admin);
+
+        MvcResult loginRes = mockMvc.perform(post("/api/v1/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new LoginRequest(adminEmail, "Admin123!"))))
+                .andExpect(status().isOk())
+                .andReturn();
+        String adminToken = objectMapper.readTree(loginRes.getResponse().getContentAsString()).get("accessToken").asText();
+
+        String tckn = randomTckn();
+        String customerEmail = "precreated-" + UUID.randomUUID().toString().substring(0, 6) + "@yui.test";
+        MvcResult custRes = mockMvc.perform(post("/api/v1/customers")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new CreateCustomerRequest("Zeynep", "Arslan", tckn, customerEmail, "+905554443322")
+                        )))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long customerId = objectMapper.readTree(custRes.getResponse().getContentAsString()).get("id").asLong();
+
+        MvcResult accRes = mockMvc.perform(post("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + adminToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(new CreateAccountRequest(customerId, "Admin Acilisi", "TRY"))))
+                .andExpect(status().isCreated())
+                .andReturn();
+        long accId = objectMapper.readTree(accRes.getResponse().getContentAsString()).get("id").asLong();
+        postDeposit(adminToken, accId, "750.00", "Baslangic", "adm-" + UUID.randomUUID());
+
+        // Mismatched TCKN must be rejected
+        mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterRequest("Zeynep", "Arslan", "99999999998", customerEmail, "+905554443322", "Pass123!")
+                        )))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("CUSTOMER_VERIFICATION_FAILED"));
+
+        // Matching email + TCKN activates existing profile and preserves pre-created account & balance
+        MvcResult regRes = mockMvc.perform(post("/api/v1/auth/register")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new RegisterRequest("Zeynep", "Arslan", tckn, customerEmail, "+905554443322", "Pass123!")
+                        )))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.customerId").value(customerId))
+                .andReturn();
+        String customerToken = objectMapper.readTree(regRes.getResponse().getContentAsString()).get("accessToken").asText();
+
+        mockMvc.perform(get("/api/v1/accounts")
+                        .header("Authorization", "Bearer " + customerToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content[0].id").value(accId))
+                .andExpect(jsonPath("$.content[0].balance").value(750.0));
     }
 
     private String registerAndGetToken(String firstName, String lastName, String nationalId, String email) throws Exception {
