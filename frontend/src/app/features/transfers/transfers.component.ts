@@ -11,7 +11,6 @@ import { TagModule } from 'primeng/tag';
 import { Account, AccountLookup, Transaction } from '../../core/models/api.models';
 import { FinanceApiService } from '../../core/services/finance-api.service';
 import { extractApiError, formatIban, formatMoney, transactionTypeLabel } from '../../core/utils/formatters';
-import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
 
 @Component({
   selector: 'app-transfers',
@@ -32,6 +31,15 @@ import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
         <h1 class="page-title">Finansal İşlem Merkezi</h1>
         <p class="page-subtitle">IBAN ile para transferi, para yükleme ve para çekme işlemlerinizi anlık gerçekleştirin.</p>
       </div>
+      <button
+        pButton
+        type="button"
+        label="Bakiyeyi Yenile"
+        icon="pi pi-refresh"
+        severity="secondary"
+        [outlined]="true"
+        (click)="loadAccounts()"
+      ></button>
     </div>
 
     <div class="transfer-layout">
@@ -48,7 +56,6 @@ import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
-                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -147,7 +154,6 @@ import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
-                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -198,7 +204,6 @@ import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
-                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -365,10 +370,6 @@ export class TransfersComponent implements OnInit {
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     description: ['']
   });
-
-  constructor() {
-    registerWindowReturnRefresh(() => this.loadAccounts());
-  }
 
   ngOnInit() {
     this.loadAccounts();
