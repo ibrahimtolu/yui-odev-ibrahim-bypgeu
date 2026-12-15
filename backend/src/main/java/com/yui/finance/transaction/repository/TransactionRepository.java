@@ -11,8 +11,10 @@ public interface TransactionRepository extends JpaRepository<Transaction, Long>,
 
     @Query("""
             SELECT t FROM Transaction t
-            LEFT JOIN FETCH t.sourceAccount
-            LEFT JOIN FETCH t.targetAccount
+            LEFT JOIN FETCH t.sourceAccount sa
+            LEFT JOIN FETCH sa.customer
+            LEFT JOIN FETCH t.targetAccount ta
+            LEFT JOIN FETCH ta.customer
             WHERE t.referenceNo = :referenceNo
             """)
     Optional<Transaction> findByReferenceNoWithAccounts(@Param("referenceNo") String referenceNo);
