@@ -1,0 +1,25 @@
+databaseChangeLog:
+  - changeSet:
+      id: 006-create-performance-indexes
+      author: ibrahimtolu
+      changes:
+        - createIndex:
+            tableName: accounts
+            indexName: idx_accounts_customer_id
+            columns:
+              - column:
+                  name: customer_id
+        - createIndex:
+            tableName: accounts
+            indexName: idx_accounts_status
+            columns:
+              - column:
+                  name: status
+        - sql:
+            sql: |
+              CREATE INDEX idx_transactions_source_created ON transactions (source_account_id, created_at DESC) WHERE source_account_id IS NOT NULL;
+              CREATE INDEX idx_transactions_target_created ON transactions (target_account_id, created_at DESC) WHERE target_account_id IS NOT NULL;
+              CREATE INDEX idx_transactions_status_created ON transactions (status, created_at DESC);
+              CREATE UNIQUE INDEX uq_transactions_idempotency_key ON transactions (idempotency_key) WHERE idempotency_key IS NOT NULL;
+              CREATE INDEX idx_account_entries_account_created ON account_entries (account_id, created_at DESC);
+              CREATE INDEX idx_account_entries_tx_id ON account_entries (transaction_id);
