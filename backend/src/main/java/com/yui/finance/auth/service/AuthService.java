@@ -12,6 +12,7 @@ import com.yui.finance.auth.security.SecurityUtils;
 import com.yui.finance.common.exception.BusinessException;
 import com.yui.finance.customer.domain.Customer;
 import com.yui.finance.customer.repository.CustomerRepository;
+import java.util.Locale;
 import java.util.concurrent.ThreadLocalRandom;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.authentication.AuthenticationManager;
@@ -52,7 +53,7 @@ public class AuthService {
 
     public AuthResponse login(LoginRequest request) {
         Authentication authentication = authenticationManager.authenticate(
-                new UsernamePasswordAuthenticationToken(request.email().trim().toLowerCase(), request.password())
+                new UsernamePasswordAuthenticationToken(request.email().trim().toLowerCase(Locale.ROOT), request.password())
         );
         AuthenticatedUser principal = (AuthenticatedUser) authentication.getPrincipal();
         return toAuthResponse(principal);
@@ -60,7 +61,7 @@ public class AuthService {
 
     @Transactional
     public AuthResponse register(RegisterRequest request) {
-        String normalizedEmail = request.email().trim().toLowerCase();
+        String normalizedEmail = request.email().trim().toLowerCase(Locale.ROOT);
         if (userRepository.existsByEmailIgnoreCase(normalizedEmail)
                 || customerRepository.existsByEmailIgnoreCase(normalizedEmail)) {
             throw new BusinessException(HttpStatus.CONFLICT, "EMAIL_ALREADY_EXISTS", "Bu e-posta adresi zaten kayitli.");
