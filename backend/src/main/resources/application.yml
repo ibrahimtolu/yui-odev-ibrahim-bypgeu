@@ -1,0 +1,45 @@
+server:
+  port: ${SERVER_PORT:8080}
+
+spring:
+  application:
+    name: yui-finance-system
+  datasource:
+    url: ${DB_URL:jdbc:postgresql://localhost:5432/yui_finance}
+    username: ${DB_USERNAME:yui_user}
+    password: ${DB_PASSWORD:yui_pass}
+    driver-class-name: org.postgresql.Driver
+    hikari:
+      maximum-pool-size: 20
+      minimum-idle: 5
+  jpa:
+    open-in-view: false
+    hibernate:
+      ddl-auto: validate
+    properties:
+      hibernate:
+        format_sql: true
+        jdbc:
+          time_zone: UTC
+  liquibase:
+    change-log: classpath:db/changelog/db.changelog-master.yaml
+    enabled: true
+    contexts: dev
+
+app:
+  jwt:
+    secret: ${JWT_SECRET:YuiFinanceSystemJwtSecretKeyForDevAndDockerCompose2026MustBeAtLeast256BitsLong!}
+    expiration-ms: ${JWT_EXPIRATION_MS:86400000}
+  cors:
+    allowed-origins: ${CORS_ALLOWED_ORIGINS:http://localhost:4200,http://localhost:80,http://localhost}
+
+springdoc:
+  api-docs:
+    path: /v3/api-docs
+  swagger-ui:
+    path: /swagger-ui.html
+
+logging:
+  level:
+    com.yui.finance: INFO
+    org.hibernate.SQL: WARN

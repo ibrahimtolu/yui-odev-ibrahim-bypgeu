@@ -1,0 +1,32 @@
+# Compiled class & build outputs
+target/
+build/
+out/
+*.class
+*.jar
+*.war
+*.ear
+dist/
+.angular/
+
+# Dependencies
+node_modules/
+
+# Logs
+*.log
+logs/
+
+# IDE & OS
+.idea/
+*.iml
+.vscode/
+.settings/
+.classpath
+.project
+.DS_Store
+Thumbs.db
+
+# Environment & Secrets
+.env
+.env.local
+.env.*.local
