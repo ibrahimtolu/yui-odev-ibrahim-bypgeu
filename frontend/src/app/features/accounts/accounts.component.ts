@@ -13,6 +13,7 @@ import { Account, Customer } from '../../core/models/api.models';
 import { AuthService } from '../../core/services/auth.service';
 import { FinanceApiService } from '../../core/services/finance-api.service';
 import { accountStatusMeta, extractApiError, formatIban, formatMoney } from '../../core/utils/formatters';
+import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
 
 @Component({
   selector: 'app-accounts',
@@ -35,6 +36,15 @@ import { accountStatusMeta, extractApiError, formatIban, formatMoney } from '../
         <p class="page-subtitle">Birden fazla hesap açabilir, IBAN kopyalayabilir ve hesap durumunu yönetebilirsiniz.</p>
       </div>
       <div class="action-row">
+        <button
+          pButton
+          type="button"
+          label="Yenile"
+          icon="pi pi-refresh"
+          severity="secondary"
+          [outlined]="true"
+          (click)="refreshAll()"
+        ></button>
         <button
           *ngIf="auth.isAdmin()"
           pButton
@@ -348,7 +358,15 @@ export class AccountsComponent implements OnInit {
     phone: ['', [Validators.required, Validators.pattern(/^\+?[0-9]{10,15}$/)]]
   });
 
+  constructor() {
+    registerWindowReturnRefresh(() => this.refreshAll());
+  }
+
   ngOnInit() {
+    this.refreshAll();
+  }
+
+  refreshAll() {
     this.loadAccounts();
     if (this.auth.isAdmin()) {
       this.loadCustomers(0);

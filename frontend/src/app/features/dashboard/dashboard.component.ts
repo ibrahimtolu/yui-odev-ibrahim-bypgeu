@@ -22,6 +22,7 @@ import {
   transactionStatusMeta,
   transactionTypeLabel
 } from '../../core/utils/formatters';
+import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
 
 @Component({
   selector: 'app-dashboard',
@@ -45,6 +46,15 @@ import {
         </p>
       </div>
       <div class="header-actions">
+        <button
+          pButton
+          type="button"
+          label="Yenile"
+          icon="pi pi-refresh"
+          [outlined]="true"
+          severity="secondary"
+          (click)="refreshAll()"
+        ></button>
         <a pButton label="Yeni Transfer" icon="pi pi-send" routerLink="/transfers"></a>
       </div>
     </div>
@@ -153,6 +163,7 @@ import {
   styles: [`
     .inflow { color: #059669; }
     .outflow { color: #dc2626; }
+    .header-actions { display: flex; gap: 0.6rem; flex-wrap: wrap; }
     .kpi-hint { font-size: 0.8rem; color: var(--yui-muted); }
     .dashboard-grid {
       display: grid;
@@ -230,7 +241,15 @@ export class DashboardComponent implements OnInit {
   readonly typeLabel = transactionTypeLabel;
   readonly statusMeta = transactionStatusMeta;
 
+  constructor() {
+    registerWindowReturnRefresh(() => this.refreshAll());
+  }
+
   ngOnInit() {
+    this.refreshAll();
+  }
+
+  refreshAll() {
     this.api.getSummaryReport().subscribe((res) => this.summary.set(res));
     this.api.listAccounts(0, 10).subscribe((res) => this.accounts.set(res.content));
     this.api.listTransactions({ page: 0, size: 6 }).subscribe((res) => this.recentTransactions.set(res.content));

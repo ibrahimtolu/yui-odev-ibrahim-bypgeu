@@ -11,6 +11,7 @@ import { TagModule } from 'primeng/tag';
 import { Account, AccountLookup, Transaction } from '../../core/models/api.models';
 import { FinanceApiService } from '../../core/services/finance-api.service';
 import { extractApiError, formatIban, formatMoney, transactionTypeLabel } from '../../core/utils/formatters';
+import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
 
 @Component({
   selector: 'app-transfers',
@@ -47,6 +48,7 @@ import { extractApiError, formatIban, formatMoney, transactionTypeLabel } from '
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
+                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -145,6 +147,7 @@ import { extractApiError, formatIban, formatMoney, transactionTypeLabel } from '
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
+                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -195,6 +198,7 @@ import { extractApiError, formatIban, formatMoney, transactionTypeLabel } from '
                   [options]="accounts()"
                   optionValue="id"
                   placeholder="Hesap seçiniz"
+                  (onShow)="loadAccounts()"
                   styleClass="w-full"
                 >
                   <ng-template let-a pTemplate="selectedItem">
@@ -361,6 +365,10 @@ export class TransfersComponent implements OnInit {
     amount: [null as number | null, [Validators.required, Validators.min(0.01)]],
     description: ['']
   });
+
+  constructor() {
+    registerWindowReturnRefresh(() => this.loadAccounts());
+  }
 
   ngOnInit() {
     this.loadAccounts();

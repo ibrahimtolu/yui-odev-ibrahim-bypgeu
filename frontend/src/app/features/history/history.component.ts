@@ -25,6 +25,7 @@ import {
   transactionStatusMeta,
   transactionTypeLabel
 } from '../../core/utils/formatters';
+import { registerWindowReturnRefresh } from '../../core/utils/window-refresh';
 
 @Component({
   selector: 'app-history',
@@ -159,6 +160,7 @@ import {
           <div class="filter-actions">
             <button pButton type="button" label="Filtrele" icon="pi pi-filter" (click)="applyFilters()"></button>
             <button pButton type="button" label="Temizle" severity="secondary" [outlined]="true" (click)="resetFilters()"></button>
+            <button pButton type="button" icon="pi pi-refresh" severity="secondary" [outlined]="true" aria-label="Yenile" (click)="refreshAccountAndHistory()"></button>
           </div>
         </div>
       </div>
@@ -425,6 +427,10 @@ export class HistoryComponent implements OnInit {
   readonly typeLabel = transactionTypeLabel;
   readonly statusMeta = transactionStatusMeta;
 
+  constructor() {
+    registerWindowReturnRefresh(() => this.refreshAccountAndHistory());
+  }
+
   ngOnInit() {
     const paramId = Number(this.route.snapshot.queryParamMap.get('accountId'));
     this.api.listAccounts(0, 100).subscribe((res) => {
@@ -438,6 +444,14 @@ export class HistoryComponent implements OnInit {
         this.onAccountChanged();
       }
     });
+  }
+
+  refreshAccountAndHistory() {
+    if (this.selectedAccountId) {
+      this.api.listAccounts(0, 100).subscribe((res) => this.accounts.set(res.content));
+      this.loadAccountReport();
+      this.loadHistory();
+    }
   }
 
   onAccountChanged() {
