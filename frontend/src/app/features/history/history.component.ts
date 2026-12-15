@@ -57,17 +57,17 @@ import {
           <span class="kpi-value">{{ formatMoney(rep.currentBalance, rep.currency) }}</span>
         </div>
         <div class="kpi-card">
+          <span class="kpi-label">Net Akış</span>
+          <span class="kpi-value">{{ formatMoney(rep.netFlow, rep.currency) }}</span>
+          <span class="kpi-sub">Toplam {{ rep.totalTransactions }} işlem</span>
+        </div>
+        <div class="kpi-card">
           <span class="kpi-label">Hesaba Toplam Giriş</span>
           <span class="kpi-value inflow">{{ formatMoney(rep.totalInflow, rep.currency) }}</span>
         </div>
         <div class="kpi-card">
           <span class="kpi-label">Hesaptan Toplam Çıkış</span>
           <span class="kpi-value outflow">{{ formatMoney(rep.totalOutflow, rep.currency) }}</span>
-        </div>
-        <div class="kpi-card">
-          <span class="kpi-label">Başarılı / Başarısız</span>
-          <span class="kpi-value">{{ rep.successCount }} / {{ rep.failedCount }}</span>
-          <span class="kpi-sub">Başarı Oranı: %{{ successRate() }}</span>
         </div>
       </div>
 
