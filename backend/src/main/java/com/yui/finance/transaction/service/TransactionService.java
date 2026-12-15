@@ -63,7 +63,7 @@ public class TransactionService {
                 request.amount(),
                 request.description(),
                 idempotencyKey,
-                txId -> executionService.executeDeposit(txId, target.getId(), request.amount())
+                txId -> executionService.executeDeposit(txId, target.getId(), request.amount(), request.expectedVersion())
         );
     }
 
@@ -83,7 +83,7 @@ public class TransactionService {
                 request.amount(),
                 request.description(),
                 idempotencyKey,
-                txId -> executionService.executeWithdraw(txId, source.getId(), request.amount())
+                txId -> executionService.executeWithdraw(txId, source.getId(), request.amount(), request.expectedVersion())
         );
     }
 
@@ -115,7 +115,9 @@ public class TransactionService {
                 request.amount(),
                 request.description(),
                 idempotencyKey,
-                txId -> executionService.executeTransfer(txId, source.getId(), target.getId(), request.amount())
+                txId -> executionService.executeTransfer(
+                        txId, source.getId(), target.getId(), request.amount(), request.expectedVersion()
+                )
         );
     }
 

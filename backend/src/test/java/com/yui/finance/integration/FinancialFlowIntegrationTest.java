@@ -238,6 +238,45 @@ class FinancialFlowIntegrationTest {
                 .andExpect(jsonPath("$.content[0].balance").value(750.0));
     }
 
+    @Test
+    void staleExpectedVersion_shouldReturnConflictAndAuditFailedTransaction() throws Exception {
+        String token = registerAndGetToken("Stale", "User", randomTckn(), "stale-" + UUID.randomUUID() + "@yui.test");
+        JsonNode account = createAccount(token, "Stale Test Hesabi");
+        long accountId = account.get("id").asLong();
+        long initialVersion = account.get("version").asLong();
+
+        // First deposit using current version succeeds and increments version
+        mockMvc.perform(post("/api/v1/transactions/deposit")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new DepositRequest(accountId, new BigDecimal("400.00"), "Ilk sekme", initialVersion)
+                        )))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.status").value("SUCCESS"));
+
+        // Second tab sends stale initialVersion -> rejected with 409 and recorded as FAILED
+        mockMvc.perform(post("/api/v1/transactions/withdraw")
+                        .header("Authorization", "Bearer " + token)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(
+                                new WithdrawRequest(accountId, new BigDecimal("100.00"), "Ikinci bayat sekme", initialVersion)
+                        )))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.errorCode").value("STALE_ACCOUNT_STATE"));
+
+        mockMvc.perform(get("/api/v1/accounts/" + accountId)
+                        .header("Authorization", "Bearer " + token))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.balance").value(400.0));
+
+        mockMvc.perform(get("/api/v1/accounts/" + accountId + "/history")
+                        .header("Authorization", "Bearer " + token)
+                        .param("status", "FAILED"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.totalElements").value(1));
+    }
+
     private String registerAndGetToken(String firstName, String lastName, String nationalId, String email) throws Exception {
         RegisterRequest req = new RegisterRequest(firstName, lastName, nationalId, email, "+905551234567", "Secret123!");
         MvcResult result = mockMvc.perform(post("/api/v1/auth/register")

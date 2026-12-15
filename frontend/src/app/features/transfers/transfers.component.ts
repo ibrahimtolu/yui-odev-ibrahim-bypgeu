@@ -425,7 +425,8 @@ export class TransfersComponent implements OnInit {
           sourceAccountId: raw.sourceAccountId!,
           targetIban: raw.targetIban!,
           amount: raw.amount!,
-          description: raw.description || undefined
+          description: raw.description || undefined,
+          expectedVersion: this.accountVersionFor(raw.sourceAccountId!)
         },
         crypto.randomUUID()
       )
@@ -444,7 +445,12 @@ export class TransfersComponent implements OnInit {
     this.submitting.set(true);
     this.api
       .deposit(
-        { accountId: raw.accountId!, amount: raw.amount!, description: raw.description || undefined },
+        {
+          accountId: raw.accountId!,
+          amount: raw.amount!,
+          description: raw.description || undefined,
+          expectedVersion: this.accountVersionFor(raw.accountId!)
+        },
         crypto.randomUUID()
       )
       .subscribe({
@@ -462,13 +468,22 @@ export class TransfersComponent implements OnInit {
     this.submitting.set(true);
     this.api
       .withdraw(
-        { accountId: raw.accountId!, amount: raw.amount!, description: raw.description || undefined },
+        {
+          accountId: raw.accountId!,
+          amount: raw.amount!,
+          description: raw.description || undefined,
+          expectedVersion: this.accountVersionFor(raw.accountId!)
+        },
         crypto.randomUUID()
       )
       .subscribe({
         next: (tx) => this.handleSuccess(tx, 'Para çekme tamamlandı.'),
         error: (err) => this.handleError(err)
       });
+  }
+
+  private accountVersionFor(accountId: number): number | undefined {
+    return this.accounts().find((a) => a.id === accountId)?.version;
   }
 
   private handleSuccess(tx: Transaction, detail: string) {
@@ -480,6 +495,17 @@ export class TransfersComponent implements OnInit {
 
   private handleError(err: unknown) {
     this.submitting.set(false);
+    const anyErr = err as { error?: { errorCode?: string } };
+    if (anyErr?.error?.errorCode === 'STALE_ACCOUNT_STATE') {
+      this.messages.add({
+        severity: 'warn',
+        summary: 'Hesapta İşlem Gerçekleşti',
+        detail: extractApiError(err),
+        life: 6000
+      });
+      this.loadAccounts();
+      return;
+    }
     this.messages.add({ severity: 'error', summary: 'İşlem Reddedildi', detail: extractApiError(err) });
   }
 }

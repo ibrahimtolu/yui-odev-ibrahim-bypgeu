@@ -75,20 +75,32 @@ export class FinanceApiService {
   }
 
   // Transactions
-  deposit(payload: { accountId: number; amount: number; description?: string }, idempotencyKey?: string) {
+  deposit(
+    payload: { accountId: number; amount: number; description?: string; expectedVersion?: number },
+    idempotencyKey?: string
+  ) {
     return this.http.post<Transaction>('/api/v1/transactions/deposit', payload, {
       headers: this.idempotencyHeaders(idempotencyKey)
     });
   }
 
-  withdraw(payload: { accountId: number; amount: number; description?: string }, idempotencyKey?: string) {
+  withdraw(
+    payload: { accountId: number; amount: number; description?: string; expectedVersion?: number },
+    idempotencyKey?: string
+  ) {
     return this.http.post<Transaction>('/api/v1/transactions/withdraw', payload, {
       headers: this.idempotencyHeaders(idempotencyKey)
     });
   }
 
   transfer(
-    payload: { sourceAccountId: number; targetIban: string; amount: number; description?: string },
+    payload: {
+      sourceAccountId: number;
+      targetIban: string;
+      amount: number;
+      description?: string;
+      expectedVersion?: number;
+    },
     idempotencyKey?: string
   ) {
     return this.http.post<Transaction>('/api/v1/transactions/transfer', payload, {

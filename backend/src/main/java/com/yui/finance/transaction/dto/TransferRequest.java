@@ -21,6 +21,17 @@ public record TransferRequest(
         BigDecimal amount,
 
         @Size(max = 255, message = "Aciklama en fazla 255 karakter olabilir.")
-        String description
+        String description,
+
+        Long expectedVersion
 ) {
+    public TransferRequest(
+            Long sourceAccountId,
+            Long targetAccountId,
+            String targetIban,
+            BigDecimal amount,
+            String description
+    ) {
+        this(sourceAccountId, targetAccountId, targetIban, amount, description, null);
+    }
 }

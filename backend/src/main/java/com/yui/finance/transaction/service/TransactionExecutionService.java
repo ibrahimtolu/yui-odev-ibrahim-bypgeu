@@ -41,9 +41,15 @@ public class TransactionExecutionService {
     }
 
     @Transactional
-    public TransactionResponse executeDeposit(Long transactionId, Long targetAccountId, BigDecimal rawAmount) {
+    public TransactionResponse executeDeposit(
+            Long transactionId,
+            Long targetAccountId,
+            BigDecimal rawAmount,
+            Long expectedVersion
+    ) {
         BigDecimal amount = normalizeAmount(rawAmount);
         Account target = lockAccount(targetAccountId);
+        requireExpectedVersion(target, expectedVersion);
         requireActive(target, "Hedef hesap");
 
         BigDecimal newBalance = target.getBalance().add(amount);
@@ -56,9 +62,15 @@ public class TransactionExecutionService {
     }
 
     @Transactional
-    public TransactionResponse executeWithdraw(Long transactionId, Long sourceAccountId, BigDecimal rawAmount) {
+    public TransactionResponse executeWithdraw(
+            Long transactionId,
+            Long sourceAccountId,
+            BigDecimal rawAmount,
+            Long expectedVersion
+    ) {
         BigDecimal amount = normalizeAmount(rawAmount);
         Account source = lockAccount(sourceAccountId);
+        requireExpectedVersion(source, expectedVersion);
         requireActive(source, "Hesap");
         requireSufficientBalance(source, amount);
 
@@ -76,7 +88,8 @@ public class TransactionExecutionService {
             Long transactionId,
             Long sourceAccountId,
             Long targetAccountId,
-            BigDecimal rawAmount
+            BigDecimal rawAmount,
+            Long expectedVersion
     ) {
         BigDecimal amount = normalizeAmount(rawAmount);
 
@@ -89,6 +102,7 @@ public class TransactionExecutionService {
         Account source = sourceAccountId.equals(firstLockId) ? firstLocked : secondLocked;
         Account target = targetAccountId.equals(firstLockId) ? firstLocked : secondLocked;
 
+        requireExpectedVersion(source, expectedVersion);
         requireActive(source, "Gonderen hesap");
         requireActive(target, "Alici hesap");
         if (!source.getCurrency().equals(target.getCurrency())) {
@@ -117,6 +131,16 @@ public class TransactionExecutionService {
     private Account lockAccount(Long accountId) {
         return accountRepository.findByIdForUpdate(accountId)
                 .orElseThrow(() -> new ResourceNotFoundException("Hesap bulunamadi. ID: " + accountId));
+    }
+
+    private void requireExpectedVersion(Account account, Long expectedVersion) {
+        if (expectedVersion != null && !expectedVersion.equals(account.getVersion())) {
+            throw new BusinessException(
+                    HttpStatus.CONFLICT,
+                    "STALE_ACCOUNT_STATE",
+                    "Hesabinizda baska bir oturumda islem yapildi. Guncel bakiyeniz yuklendi, lutfen kontrol edip tekrar deneyin."
+            );
+        }
     }
 
     private void requireActive(Account account, String label) {

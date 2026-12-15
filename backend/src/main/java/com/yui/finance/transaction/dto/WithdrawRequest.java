@@ -16,6 +16,11 @@ public record WithdrawRequest(
         BigDecimal amount,
 
         @Size(max = 255, message = "Aciklama en fazla 255 karakter olabilir.")
-        String description
+        String description,
+
+        Long expectedVersion
 ) {
+    public WithdrawRequest(Long accountId, BigDecimal amount, String description) {
+        this(accountId, amount, description, null);
+    }
 }

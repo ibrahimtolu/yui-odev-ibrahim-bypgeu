@@ -79,7 +79,7 @@ class TransactionServiceTest {
                 eq(TransactionType.TRANSFER), eq(1L), eq(2L), eq(new BigDecimal("500.00")), any(), any()
         )).thenReturn(pending);
 
-        when(executionService.executeTransfer(99L, 1L, 2L, new BigDecimal("500.00")))
+        when(executionService.executeTransfer(99L, 1L, 2L, new BigDecimal("500.00"), null))
                 .thenThrow(new BusinessException(HttpStatus.UNPROCESSABLE_ENTITY, "INSUFFICIENT_BALANCE", "Yetersiz bakiye."));
 
         TransferRequest request = new TransferRequest(
@@ -111,7 +111,7 @@ class TransactionServiceTest {
         );
 
         assertThat(response.referenceNo()).isEqualTo("TXN-IDEM-55");
-        verify(executionService, never()).executeTransfer(any(), any(), any(), any());
+        verify(executionService, never()).executeTransfer(any(), any(), any(), any(), any());
     }
 
     private Account buildAccount(Long id, Long customerId, String iban) {

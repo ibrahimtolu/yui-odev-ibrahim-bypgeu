@@ -38,6 +38,7 @@ export interface Account {
   currency: string;
   balance: number;
   status: AccountStatus;
+  version: number;
   createdAt: string;
   updatedAt: string;
 }

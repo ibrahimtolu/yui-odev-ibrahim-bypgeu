@@ -16,6 +16,11 @@ public record DepositRequest(
         BigDecimal amount,
 
         @Size(max = 255, message = "Aciklama en fazla 255 karakter olabilir.")
-        String description
+        String description,
+
+        Long expectedVersion
 ) {
+    public DepositRequest(Long accountId, BigDecimal amount, String description) {
+        this(accountId, amount, description, null);
+    }
 }
