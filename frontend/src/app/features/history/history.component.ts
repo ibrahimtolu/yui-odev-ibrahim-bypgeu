@@ -1,9 +1,10 @@
 import { CommonModule } from '@angular/common';
-import { Component, OnInit, inject, signal } from '@angular/core';
+import { Component, OnInit, computed, inject, signal } from '@angular/core';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute } from '@angular/router';
 import { ButtonModule } from 'primeng/button';
 import { CalendarModule } from 'primeng/calendar';
+import { ChartModule } from 'primeng/chart';
 import { DialogModule } from 'primeng/dialog';
 import { DropdownModule } from 'primeng/dropdown';
 import { InputNumberModule } from 'primeng/inputnumber';
@@ -33,6 +34,7 @@ import {
     FormsModule,
     ButtonModule,
     CalendarModule,
+    ChartModule,
     DialogModule,
     DropdownModule,
     InputNumberModule,
@@ -47,24 +49,43 @@ import {
       </div>
     </div>
 
-    <!-- Selected Account Report Summary -->
-    <div class="kpi-grid" *ngIf="accountReport() as rep">
-      <div class="kpi-card">
-        <span class="kpi-label">Güncel Bakiye ({{ rep.accountName }})</span>
-        <span class="kpi-value">{{ formatMoney(rep.currentBalance, rep.currency) }}</span>
+    <!-- Selected Account Report Summary + Success Ratio Chart -->
+    <div class="report-hero" *ngIf="accountReport() as rep">
+      <div class="report-kpis">
+        <div class="kpi-card">
+          <span class="kpi-label">Güncel Bakiye ({{ rep.accountName }})</span>
+          <span class="kpi-value">{{ formatMoney(rep.currentBalance, rep.currency) }}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Hesaba Toplam Giriş</span>
+          <span class="kpi-value inflow">{{ formatMoney(rep.totalInflow, rep.currency) }}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Hesaptan Toplam Çıkış</span>
+          <span class="kpi-value outflow">{{ formatMoney(rep.totalOutflow, rep.currency) }}</span>
+        </div>
+        <div class="kpi-card">
+          <span class="kpi-label">Başarılı / Başarısız</span>
+          <span class="kpi-value">{{ rep.successCount }} / {{ rep.failedCount }}</span>
+          <span class="kpi-sub">Başarı Oranı: %{{ successRate() }}</span>
+        </div>
       </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Hesaba Toplam Giriş</span>
-        <span class="kpi-value inflow">{{ formatMoney(rep.totalInflow, rep.currency) }}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Hesaptan Toplam Çıkış</span>
-        <span class="kpi-value outflow">{{ formatMoney(rep.totalOutflow, rep.currency) }}</span>
-      </div>
-      <div class="kpi-card">
-        <span class="kpi-label">Başarılı / Başarısız</span>
-        <span class="kpi-value">{{ rep.successCount }} / {{ rep.failedCount }}</span>
-      </div>
+
+      <section class="surface-card chart-card">
+        <div class="chart-head">
+          <h2>Başarı / Hata Dağılımı</h2>
+          <p-tag
+            [value]="'%' + successRate() + ' Başarı'"
+            [severity]="rep.failedCount === 0 ? 'success' : 'info'"
+          ></p-tag>
+        </div>
+        <div class="doughnut-wrap" *ngIf="rep.successCount + rep.failedCount > 0; else noChartData">
+          <p-chart type="doughnut" [data]="ratioChartData()" [options]="ratioChartOptions" height="175px"></p-chart>
+        </div>
+        <ng-template #noChartData>
+          <p class="empty-chart">Bu hesap için henüz tamamlanmış veya başarısız işlem bulunmuyor.</p>
+        </ng-template>
+      </section>
     </div>
 
     <!-- Filter Bar -->
@@ -272,7 +293,41 @@ import {
   styles: [`
     .inflow, .dir-in { color: #059669; font-weight: 600; }
     .outflow, .dir-out { color: #dc2626; font-weight: 600; }
+    .report-hero {
+      display: grid;
+      grid-template-columns: 1.55fr 1fr;
+      gap: 1rem;
+      margin-bottom: 1.25rem;
+      align-items: stretch;
+    }
+    .report-kpis {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 1rem;
+    }
+    .kpi-sub { font-size: 0.78rem; color: var(--yui-muted); font-weight: 500; }
+    .chart-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+    .chart-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 0.5rem;
+      margin-bottom: 0.5rem;
+    }
+    .chart-head h2 { margin: 0; font-size: 0.98rem; font-weight: 700; }
+    .doughnut-wrap { max-width: 260px; width: 100%; margin: 0 auto; }
+    .empty-chart { color: var(--yui-muted); font-size: 0.85rem; margin: 2rem 0; text-align: center; }
     .filter-card { margin-bottom: 1.25rem; }
+    @media (max-width: 960px) {
+      .report-hero { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 560px) {
+      .report-kpis { grid-template-columns: 1fr; }
+    }
     .filters-grid {
       display: grid;
       grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
@@ -305,6 +360,41 @@ export class HistoryComponent implements OnInit {
   readonly selectedDetail = signal<TransactionDetail | null>(null);
   readonly totalRecords = signal(0);
   readonly loading = signal(false);
+
+  readonly successRate = computed(() => {
+    const rep = this.accountReport();
+    if (!rep) return 0;
+    const total = rep.successCount + rep.failedCount;
+    return total === 0 ? 0 : Math.round((rep.successCount / total) * 1000) / 10;
+  });
+
+  readonly ratioChartData = computed(() => {
+    const rep = this.accountReport();
+    if (!rep) return {};
+    return {
+      labels: ['Başarılı', 'Başarısız'],
+      datasets: [
+        {
+          data: [rep.successCount, rep.failedCount],
+          backgroundColor: ['#10b981', '#ef4444'],
+          hoverBackgroundColor: ['#059669', '#dc2626'],
+          borderWidth: 0
+        }
+      ]
+    };
+  });
+
+  readonly ratioChartOptions = {
+    responsive: true,
+    maintainAspectRatio: false,
+    cutout: '64%',
+    plugins: {
+      legend: {
+        position: 'bottom',
+        labels: { boxWidth: 12, padding: 12 }
+      }
+    }
+  };
 
   selectedAccountId: number | null = null;
   filterType: TransactionType | null = null;
